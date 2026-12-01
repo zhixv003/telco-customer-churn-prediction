@@ -59,7 +59,7 @@ streamlit run streamlit-app/app.py
 
 `webapp/deploy.html` 为公开静态托管版本：模型与特征重要性在页面加载时从 jsDelivr CDN 拉取，页面本体更小，由 `webapp/build_deploy.py` 生成。
 
-在线预览（浏览器直接打开，无需登录）：https://mcp.edgeone.site/share/9m923olfcJAPOfM8Nu5_c
+在线预览（浏览器直接打开，无需登录）：https://mcp.edgeone.site/share/iKwE4qzELX7UYpQ4s2LwW
 
 ## 目录结构
 
