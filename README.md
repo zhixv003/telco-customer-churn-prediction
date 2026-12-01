@@ -81,6 +81,15 @@ churn-prediction/
 2. 登录 [share.streamlit.io](https://share.streamlit.io)，选择本仓库，主入口指定为 `streamlit-app/app.py`；
 3. 依赖由 `requirements.txt` 自动安装。
 
+## 数据来源
+
+数据集为 **IBM Telco Customer Churn**，来自 IBM 公开示例项目仓库 [`IBM/telco-customer-churn-on-icp4d`](https://github.com/IBM/telco-customer-churn-on-icp4d)，共 7043 条虚构电信客户的匿名样本，用于教学与分析。详细出处与许可见 [`data/SOURCE.md`](data/SOURCE.md)。
+
 ## 许可
 
-本仓库代码采用 MIT License；数据集版权归原始提供方所有，仅用于教学与研究。
+| 内容 | 许可 | 版权归属 |
+| --- | --- | --- |
+| 本仓库源代码（`src/`、`streamlit-app/` 等） | MIT License（见根目录 `LICENSE`） | Copyright © 2026 zhixv003 |
+| 数据集文件（`data/Telco-Customer-Churn.csv`） | Apache License 2.0 | Copyright © IBM |
+
+本仓库代码采用 MIT 开源；数据集遵循其原始 Apache 2.0 许可，仅用于课程作业与非商业研究演示，数据集版权归 IBM 所有。
