@@ -49,6 +49,10 @@ streamlit run streamlit-app/app.py
 
 应用包含五个页面：概览、数据探查、模型对比、特征归因、在线预测；数据复用根目录 `data/`，无需重复下载。
 
+### 静态成果展示页
+
+`site/index.html` 为单页静态展示（概览指标、EDA 图、四模型对比表与 ROC / 混淆矩阵 / 特征重要性图、模型定位、数据与许可），由 `site/build.py` 依据仓库内指标 CSV 与 `figures/` 图表生成，图片经 jsDelivr CDN 引用。指标或图表更新后，在仓库根目录执行 `python site/build.py` 即可重新生成。
+
 ## 目录结构
 
 ```
@@ -64,6 +68,9 @@ churn-prediction/
 │   ├── core.py           # 建模层（数据、四模型、指标、归因）
 │   ├── viz.py            # EDA / ROC / 混淆矩阵 / 特征重要性绘图
 │   └── requirements.txt   # 应用依赖清单
+├── site/                   # 静态成果展示页
+│   ├── index.html        # 单页展示（由 build.py 生成）
+│   └── build.py          # 展示页生成脚本
 ├── figures/                # EDA、ROC、混淆矩阵、特征重要性图
 ├── cv_metrics.csv          # 5 折交叉验证指标
 ├── test_metrics.csv        # 测试集指标
