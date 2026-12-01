@@ -3,3 +3,5 @@ pandas>=2.2
 numpy>=1.26
 scikit-learn>=1.4
 matplotlib>=3.7
+# streamlit-app/ 交互演示应用额外需要
+streamlit>=1.40

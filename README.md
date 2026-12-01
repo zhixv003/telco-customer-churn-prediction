@@ -39,6 +39,16 @@ python eda.py            # 生成三张 EDA 图到 figures/
 python train_compare.py  # 训练、交叉验证、测试集评估并出图，写出指标 CSV
 ```
 
+### 启动 Streamlit 交互演示
+
+在仓库根目录下执行：
+
+```bash
+streamlit run streamlit-app/app.py
+```
+
+应用包含五个页面：概览、数据探查、模型对比、特征归因、在线预测；数据复用根目录 `data/`，无需重复下载。
+
 ## 目录结构
 
 ```
@@ -49,6 +59,11 @@ churn-prediction/
 │   ├── data_prep.py       # 加载、清洗、编码、标准化、分层划分
 │   ├── eda.py             # 数据探查可视化
 │   └── train_compare.py   # 四模型训练、交叉验证、评估与出图
+├── streamlit-app/          # Streamlit 交互演示
+│   ├── app.py            # 主界面与页面路由
+│   ├── core.py           # 建模层（数据、四模型、指标、归因）
+│   ├── viz.py            # EDA / ROC / 混淆矩阵 / 特征重要性绘图
+│   └── requirements.txt   # 应用依赖清单
 ├── figures/                # EDA、ROC、混淆矩阵、特征重要性图
 ├── cv_metrics.csv          # 5 折交叉验证指标
 ├── test_metrics.csv        # 测试集指标
@@ -59,6 +74,12 @@ churn-prediction/
 ## 业务观察
 
 高流失倾向客户的典型特征：按月签约、在网时间短、光纤高月费、未购买在线安全 / 技术支持服务、使用电子支票支付（见特征重要性图 `figures/fig6_feature_importance_best.png`）。
+
+## 部署到 Streamlit Cloud
+
+1. 将本仓库推送到 GitHub；
+2. 登录 [share.streamlit.io](https://share.streamlit.io)，选择本仓库，主入口指定为 `streamlit-app/app.py`；
+3. 依赖由 `requirements.txt` 自动安装。
 
 ## 许可
 

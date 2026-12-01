@@ -1,0 +1,6 @@
+# Streamlit 交互演示应用依赖（在根目录基础依赖上额外需要 streamlit）
+streamlit>=1.40
+scikit-learn>=1.4
+pandas>=2.2
+numpy>=1.26
+matplotlib>=3.7
