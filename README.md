@@ -57,7 +57,9 @@ streamlit run streamlit-app/app.py
 
 `webapp/index.html` 为单页静态交互应用：填写客户信息后，模型在浏览器端本地推理，直接给出流失概率、分类结果与风险等级，无需 Python 后端。预处理参数与 GBDT 树结构由 `webapp/export_model.py` 从仓库口径训练导出，页面由 `webapp/build.py` 生成；图表经 jsDelivr CDN 引用。重新生成：先 `python webapp/export_model.py`，再 `python webapp/build.py`。
 
-在线预览：部署完成后在本节补充公开访问链接。
+`webapp/deploy.html` 为公开静态托管版本：模型与特征重要性在页面加载时从 jsDelivr CDN 拉取，页面本体更小，由 `webapp/build_deploy.py` 生成。
+
+在线预览（浏览器直接打开，无需登录）：https://mcp.edgeone.site/share/9m923olfcJAPOfM8Nu5_c
 
 ## 目录结构
 
@@ -75,8 +77,10 @@ churn-prediction/
 │   ├── viz.py            # EDA / ROC / 混淆矩阵 / 特征重要性绘图
 │   └── requirements.txt   # 应用依赖清单
 ├── webapp/                 # 浏览器端静态交互应用
-│   ├── index.html        # 单页应用（由 build.py 生成，模型在浏览器端推理）
-│   ├── build.py          # 静态页生成脚本
+│   ├── index.html        # 单页应用（由 build.py 生成，模型内嵌、浏览器端推理）
+│   ├── deploy.html       # 公开托管版（由 build_deploy.py 生成，模型走 CDN）
+│   ├── build.py          # 内嵌模型静态页生成脚本
+│   ├── build_deploy.py  # 外链模型托管页生成脚本
 │   ├── export_model.py   # 导出预处理参数与 GBDT 树结构
 │   └── assets/           # 模型参数与特征重要性 JSON
 ├── site/                   # 静态成果展示页
