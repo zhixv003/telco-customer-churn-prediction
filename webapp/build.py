@@ -1,0 +1,359 @@
+# -*- coding: utf-8 -*-
+"""生成单页静态交互应用 webapp/index.html。
+
+- 模型推理在浏览器端完成（内嵌 GBDT 树结构与预处理参数，来自 export_model.py）；
+- 指标表读取仓库根目录 CSV，保证与仓库结果一致；
+- 图表经 jsDelivr CDN 引用仓库 figures/ 目录。
+重新生成：在仓库根目录执行  python webapp/build.py
+"""
+import csv
+import json
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+ASSET = os.path.join(HERE, "assets")
+
+CDN = "https://cdn.jsdelivr.net/gh/zhixv003/telco-customer-churn-prediction@main/figures"
+
+with open(os.path.join(ASSET, "model.json"), encoding="utf-8") as f:
+    MODEL = json.load(f)
+with open(os.path.join(ASSET, "importance.json"), encoding="utf-8") as f:
+    IMPORTANCE = json.load(f)
+
+
+def read_csv(name):
+    with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+test_rows = read_csv("test_metrics.csv")
+cv_rows = read_csv("cv_metrics.csv")
+
+LABEL = {
+    "LogisticRegression": "逻辑回归",
+    "DecisionTree": "决策树",
+    "RandomForest": "随机森林",
+    "GradientBoosting": "梯度提升树",
+}
+
+
+def fmt(v):
+    return f"{float(v):.4f}"
+
+
+# ---- 测试集指标表 ----
+test_head = "".join(
+    "<tr><th>模型</th><th>AUC</th><th>准确率</th><th>精确率</th><th>召回率</th><th>F1</th></tr>"
+)
+test_body = []
+for r in test_rows:
+    key = r[""]
+    best = key == "GradientBoosting"
+    row = f"<tr{' class=best>' if best else '>'}"
+    row += f"<td>{LABEL[key]}</td><td>{fmt(r['auc'])}</td><td>{fmt(r['accuracy'])}</td>"
+    row += f"<td>{fmt(r['precision'])}</td><td>{fmt(r['recall'])}</td><td>{fmt(r['f1'])}</td></tr>"
+    test_body.append(row)
+test_table = f"<table>{test_head}{''.join(test_body)}</table>"
+
+# ---- 交叉验证表 ----
+cv_head = "<tr><th>模型</th><th>AUC</th><th>F1</th><th>召回率</th><th>精确率</th></tr>"
+cv_body = []
+for r in cv_rows:
+    key = r["model"]
+    cv_body.append(
+        f"<tr><td>{LABEL[key]}</td><td>{fmt(r['cv_auc_mean'])}</td><td>{fmt(r['cv_f1_mean'])}</td>"
+        f"<td>{fmt(r['cv_recall_mean'])}</td><td>{fmt(r['cv_precision_mean'])}</td></tr>"
+    )
+cv_table = f"<table>{cv_head}{''.join(cv_body)}</table>"
+
+# ---- 特征重要性表 ----
+imp_rows = []
+for i, r in enumerate(IMPORTANCE, 1):
+    imp_rows.append(
+        f"<tr><td>{i}</td><td>{r['feature']}</td><td>{r['importance']:.5f}</td></tr>"
+    )
+imp_table = f"<table><tr><th>#</th><th>特征</th><th>重要性</th></tr>{''.join(imp_rows)}</table>"
+
+HTML = r"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电信客户流失预测 · 交互演示</title>
+<style>
+:root{--bg:#0F131A;--panel:#161A23;--panel2:#1C2230;--line:#2A3140;--txt:#E6EAF0;--sub:#9AA4B2;--hi:#D9534F;--mid:#E8A13A;--lo:#4C9F70;--accent:#5B8DEF;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.6;}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px 64px;}
+header h1{font-size:1.7rem;letter-spacing:.5px;}
+header .sub{color:var(--sub);margin-top:6px;font-size:.95rem;}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0;}
+nav a{color:var(--sub);text-decoration:none;font-size:.88rem;border:1px solid var(--line);border-radius:20px;padding:5px 13px;}
+nav a:hover{color:var(--txt);border-color:var(--accent);}
+section{margin-top:34px;}
+h2{font-size:1.25rem;margin-bottom:14px;border-left:3px solid var(--accent);padding-left:10px;}
+.note{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--sub);font-size:.88rem;margin-bottom:16px;}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center;}
+.card .v{font-size:1.7rem;font-weight:700;}
+.card .k{color:var(--sub);font-size:.82rem;margin-top:4px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+figure{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;}
+figure img{width:100%;height:auto;border-radius:6px;}
+figcaption{color:var(--sub);font-size:.84rem;margin-top:8px;}
+table{width:100%;border-collapse:collapse;font-size:.88rem;background:var(--panel);border-radius:12px;overflow:hidden;}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;}
+th{color:var(--sub);font-weight:600;}
+tr.best td{color:var(--accent);font-weight:600;}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{color:var(--sub);font-size:.82rem;}
+select,input[type=number]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:8px 10px;font-size:.9rem;}
+input[type=range]{accent-color:var(--accent);}
+button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:11px 22px;font-size:.95rem;cursor:pointer;margin-top:16px;}
+button:hover{filter:brightness(1.1);}
+.results{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px;}
+.risk-high{color:var(--hi);}.risk-mid{color:var(--mid);}.risk-low{color:var(--lo);}
+.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--sub);font-size:.82rem;}
+.foot a{color:var(--accent);}
+@media(max-width:820px){.cards,.grid2,.form-grid,.results{grid-template-columns:1fr 1fr;}}
+@media(max-width:560px){.cards,.grid2,.form-grid,.results{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>电信客户流失预测 · 交互演示</h1>
+  <div class="sub">IBM Telco Customer Churn 数据集 · 传统机器学习四模型对比 · 浏览器端推理</div>
+</header>
+<nav>
+  <a href="#overview">概览</a><a href="#eda">数据探查</a><a href="#compare">模型对比</a>
+  <a href="#importance">特征归因</a><a href="#predict">在线预测</a>
+</nav>
+
+<section id="overview">
+  <h2>概览</h2>
+  <div class="note">填写客户信息后，页面在浏览器本地调用已训练的梯度提升树（GBDT）模型估计流失概率。预测结果为模型估计，不代表客户一定会流失。</div>
+  <div class="cards">
+    <div class="card"><div class="v">7043</div><div class="k">客户样本数</div></div>
+    <div class="card"><div class="v">19</div><div class="k">输入特征数</div></div>
+    <div class="card"><div class="v">1869</div><div class="k">流失客户数</div></div>
+    <div class="card"><div class="v">26.5%</div><div class="k">流失占比</div></div>
+  </div>
+</section>
+
+<section id="eda">
+  <h2>数据探查（EDA）</h2>
+  <div class="grid2">
+    <figure><img src="__CDN__/fig1_churn_distribution.png" alt="标签分布"><figcaption>标签分布：留存 5174（73.5%）/ 流失 1869（26.5%）</figcaption></figure>
+    <figure><img src="__CDN__/fig2_categorical_churn.png" alt="类别维度流失率"><figcaption>关键类别维度的流失率对比</figcaption></figure>
+  </div>
+  <figure style="margin-top:18px;"><img src="__CDN__/fig3_numeric_distribution.png" alt="数值特征分布"><figcaption>数值特征在留存 / 流失两组间的分布差异</figcaption></figure>
+</section>
+
+<section id="compare">
+  <h2>模型对比</h2>
+  <p style="color:var(--sub);font-size:.88rem;margin-bottom:12px;">训练集做分层 5 折交叉验证，留出测试集做最终评估。</p>
+  <div class="grid2">
+    <div>
+      <h3 style="font-size:.95rem;margin-bottom:8px;color:var(--sub);">交叉验证（训练集，均值）</h3>
+      __CV_TABLE__
+    </div>
+    <div>
+      <h3 style="font-size:.95rem;margin-bottom:8px;color:var(--sub);">测试集指标</h3>
+      __TEST_TABLE__
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:18px;">
+    <figure><img src="__CDN__/fig4_roc_compare.png" alt="ROC 对比"><figcaption>四模型 ROC 曲线对比</figcaption></figure>
+    <figure><img src="__CDN__/fig5_confusion_matrix_best.png" alt="最优模型混淆矩阵"><figcaption>最优模型（GBDT）混淆矩阵</figcaption></figure>
+  </div>
+  <div class="note" style="margin-top:14px;">按测试集 ROC-AUC，<b>梯度提升树（GBDT）</b>表现最优（AUC 0.8434）。逻辑回归与决策树召回率更高，更偏向“不漏掉高风险客户”；GBDT 精确率更高，更偏向“少打扰留存客户”。</div>
+</section>
+
+<section id="importance">
+  <h2>特征归因</h2>
+  <div class="grid2">
+    <figure><img src="__CDN__/fig6_feature_importance_best.png" alt="特征重要性"><figcaption>基于最优 GBDT 模型的特征重要性排序</figcaption></figure>
+    <div>__IMP_TABLE__</div>
+  </div>
+</section>
+
+<section id="predict">
+  <h2>在线预测</h2>
+  <div class="note">填写客户基本属性、订购服务与付费信息，点击“运行模型预测”。分类阈值可在 0.1–0.9 之间调整：调低更敏感、调高更保守。</div>
+  <div class="form-grid" id="form"></div>
+  <div class="field" style="margin-top:14px;max-width:320px;">
+    <label>分类阈值：<span id="thrVal">0.50</span></label>
+    <input type="range" id="threshold" min="0.1" max="0.9" step="0.05" value="0.5">
+  </div>
+  <button id="runBtn">运行模型预测</button>
+  <div class="results">
+    <div class="card"><div class="v" id="prob">—</div><div class="k">模型估计流失概率</div></div>
+    <div class="card"><div class="v" id="label">—</div><div class="k">模型分类结果</div></div>
+    <div class="card"><div class="v" id="risk">—</div><div class="k">风险等级</div></div>
+  </div>
+  <div class="note" id="advice" style="margin-top:14px;"></div>
+</section>
+
+<div class="foot">
+  <p><b>数据来源：</b>IBM Telco Customer Churn，来自 IBM 公开示例项目仓库
+  <a href="https://github.com/IBM/telco-customer-churn-on-icp4d">IBM/telco-customer-churn-on-icp4d</a>，
+  共 7043 条虚构电信客户的匿名样本，仅用于教学与非商业研究演示。</p>
+  <p style="margin-top:6px;"><b>许可：</b>数据集遵循 Apache License 2.0，Copyright © IBM；本仓库源代码采用 MIT License，Copyright © 2026 zhixv003。</p>
+  <p style="margin-top:6px;"><b>模型口径：</b>数值特征中位数填充 + 标准化；类别特征众数填充 + 独热编码；分层 80/20 划分，随机种子 42；在线预测由浏览器端 GBDT 完成，与仓库训练模型一致。</p>
+</div>
+</div>
+
+<script>
+const MODEL = __MODEL_JSON__;
+const OPTIONS = __OPTIONS_JSON__;
+const FIELDS = __FIELDS_JSON__;
+
+// 下拉选项的中文展示（提交时仍用原始英文值）
+const LABELS = {
+  Female:"女", Male:"男", 0:"否", 1:"是", Yes:"是", No:"否",
+  "No phone service":"无电话服务", "No internet service":"无互联网服务",
+  DSL:"DSL", "Fiber optic":"光纤", "No":"无",
+  "Month-to-month":"按月签约", "One year":"一年合约", "Two year":"两年合约",
+  "Electronic check":"电子支票", "Mailed check":"邮寄支票",
+  "Bank transfer (automatic)":"银行自动转账", "Credit card (automatic)":"信用卡自动扣款"
+};
+
+function buildForm(){
+  const form = document.getElementById("form");
+  FIELDS.forEach(f=>{
+    const wrap = document.createElement("div"); wrap.className="field";
+    const lab = document.createElement("label"); lab.textContent = f.label;
+    const el = document.createElement(f.kind==="number"?"input":"select");
+    el.id = f.key;
+    if(f.kind==="number"){
+      el.type="number"; el.min=f.min; el.max=f.max; el.step=f.step; el.value=f.default;
+    }else{
+      OPTIONS[f.key].forEach(v=>{
+        const o=document.createElement("option"); o.value=String(v);
+        o.textContent = LABELS[v]!==undefined?LABELS[v]:String(v); el.appendChild(o);
+      });
+    }
+    wrap.appendChild(lab); wrap.appendChild(el); form.appendChild(wrap);
+  });
+}
+
+function sigmoid(x){return 1/(1+Math.exp(-x));}
+
+function treePredict(tree,x){
+  let node=0;
+  while(tree.children_left[node]!==-1){
+    const f=tree.feature[node];
+    node = x[f]<=tree.threshold[node]?tree.children_left[node]:tree.children_right[node];
+  }
+  return tree.value[node];
+}
+
+function predict(row){
+  const vec=[];
+  MODEL.numeric_cols.forEach(col=>{
+    const m=MODEL.num_meta[col];
+    let v=Number(row[col]); if(isNaN(v)) v=m.median;
+    vec.push((v-m.mean)/m.scale);
+  });
+  MODEL.categorical_cols.forEach(col=>{
+    const cats=MODEL.cat_meta[col]; const v=String(row[col]);
+    const oh=cats.map(c=>c===v?1:0);
+    if(!cats.includes(v)){oh.fill(0);}
+    vec.push(...oh);
+  });
+  const g=MODEL.gbdt; let raw=g.init_logodds;
+  g.trees.forEach(t=>{ raw += g.learning_rate*treePredict(t,vec); });
+  return sigmoid(raw);
+}
+
+document.getElementById("threshold").addEventListener("input",e=>{
+  document.getElementById("thrVal").textContent=Number(e.target.value).toFixed(2);
+});
+
+document.getElementById("runBtn").addEventListener("click",()=>{
+  const row={};
+  FIELDS.forEach(f=>{ row[f.key]=document.getElementById(f.key).value; });
+  const proba=predict(row);
+  const thr=Number(document.getElementById("threshold").value);
+  const label=proba>=thr?1:0;
+  const risk=proba>=0.6?"高风险":(proba>=0.4?"中风险":"低风险");
+  const riskCls=risk==="高风险"?"risk-high":(risk==="中风险"?"risk-mid":"risk-low");
+  document.getElementById("prob").textContent=(proba*100).toFixed(1)+"%";
+  document.getElementById("label").textContent=label?"流失":"留存";
+  const riskEl=document.getElementById("risk"); riskEl.textContent=risk; riskEl.className="v "+riskCls;
+  const adv=document.getElementById("advice");
+  if(label){
+    adv.className="note risk-high";
+    adv.textContent="模型判定该客户存在流失倾向，建议优先纳入挽留名单，结合套餐与服务体验跟进。";
+  }else{
+    adv.className="note risk-low";
+    adv.textContent="模型暂未将该客户判定为流失，仍建议持续关注其使用活跃度与费用变化。";
+  }
+});
+
+buildForm();
+</script>
+</body>
+</html>
+"""
+
+# 表单字段定义：key 与数据集列名一致
+FIELDS = [
+    {"key": "gender", "kind": "select", "label": "性别"},
+    {"key": "SeniorCitizen", "kind": "select", "label": "是否老年客户"},
+    {"key": "Partner", "kind": "select", "label": "是否有伴侣"},
+    {"key": "Dependents", "kind": "select", "label": "是否有家属"},
+    {"key": "PhoneService", "kind": "select", "label": "是否开通电话服务"},
+    {"key": "MultipleLines", "kind": "select", "label": "多线路服务"},
+    {"key": "InternetService", "kind": "select", "label": "互联网服务"},
+    {"key": "OnlineSecurity", "kind": "select", "label": "在线安全服务"},
+    {"key": "OnlineBackup", "kind": "select", "label": "在线备份服务"},
+    {"key": "DeviceProtection", "kind": "select", "label": "设备保护服务"},
+    {"key": "TechSupport", "kind": "select", "label": "技术支持服务"},
+    {"key": "StreamingTV", "kind": "select", "label": "电视流媒体"},
+    {"key": "StreamingMovies", "kind": "select", "label": "电影流媒体"},
+    {"key": "Contract", "kind": "select", "label": "合同类型"},
+    {"key": "PaperlessBilling", "kind": "select", "label": "是否电子账单"},
+    {"key": "PaymentMethod", "kind": "select", "label": "支付方式"},
+    {"key": "tenure", "kind": "number", "label": "在网时长（月）", "min": 0, "max": 72, "step": 1, "default": 12},
+    {"key": "MonthlyCharges", "kind": "number", "label": "月费用（美元）", "min": 0, "max": 150, "step": 5, "default": 70},
+    {"key": "TotalCharges", "kind": "number", "label": "累计费用（美元）", "min": 0, "max": 9000, "step": 20, "default": 840},
+]
+
+CORE_OPTIONS = {
+    "gender": ["Female", "Male"],
+    "SeniorCitizen": [0, 1],
+    "Partner": ["Yes", "No"],
+    "Dependents": ["Yes", "No"],
+    "PhoneService": ["Yes", "No"],
+    "MultipleLines": ["Yes", "No", "No phone service"],
+    "InternetService": ["DSL", "Fiber optic", "No"],
+    "OnlineSecurity": ["Yes", "No", "No internet service"],
+    "OnlineBackup": ["Yes", "No", "No internet service"],
+    "DeviceProtection": ["Yes", "No", "No internet service"],
+    "TechSupport": ["Yes", "No", "No internet service"],
+    "StreamingTV": ["Yes", "No", "No internet service"],
+    "StreamingMovies": ["Yes", "No", "No internet service"],
+    "Contract": ["Month-to-month", "One year", "Two year"],
+    "PaperlessBilling": ["Yes", "No"],
+    "PaymentMethod": ["Electronic check", "Mailed check",
+                      "Bank transfer (automatic)", "Credit card (automatic)"],
+}
+OPTIONS = {k: [str(x) for x in v] for k, v in CORE_OPTIONS.items()}
+
+html = (HTML
+        .replace("__CDN__", CDN)
+        .replace("__TEST_TABLE__", test_table)
+        .replace("__CV_TABLE__", cv_table)
+        .replace("__IMP_TABLE__", imp_table)
+        .replace("__MODEL_JSON__", json.dumps(MODEL, ensure_ascii=False))
+        .replace("__OPTIONS_JSON__", json.dumps(OPTIONS, ensure_ascii=False))
+        .replace("__FIELDS_JSON__", json.dumps(FIELDS, ensure_ascii=False)))
+
+out = os.path.join(HERE, "index.html")
+with open(out, "w", encoding="utf-8") as f:
+    f.write(html)
+print("written:", out, os.path.getsize(out), "bytes")

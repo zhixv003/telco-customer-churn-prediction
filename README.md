@@ -53,6 +53,12 @@ streamlit run streamlit-app/app.py
 
 `site/index.html` 为单页静态展示（概览指标、EDA 图、四模型对比表与 ROC / 混淆矩阵 / 特征重要性图、模型定位、数据与许可），由 `site/build.py` 依据仓库内指标 CSV 与 `figures/` 图表生成，图片经 jsDelivr CDN 引用。指标或图表更新后，在仓库根目录执行 `python site/build.py` 即可重新生成。
 
+### 浏览器端交互应用
+
+`webapp/index.html` 为单页静态交互应用：填写客户信息后，模型在浏览器端本地推理，直接给出流失概率、分类结果与风险等级，无需 Python 后端。预处理参数与 GBDT 树结构由 `webapp/export_model.py` 从仓库口径训练导出，页面由 `webapp/build.py` 生成；图表经 jsDelivr CDN 引用。重新生成：先 `python webapp/export_model.py`，再 `python webapp/build.py`。
+
+在线预览：部署完成后在本节补充公开访问链接。
+
 ## 目录结构
 
 ```
@@ -68,6 +74,11 @@ churn-prediction/
 │   ├── core.py           # 建模层（数据、四模型、指标、归因）
 │   ├── viz.py            # EDA / ROC / 混淆矩阵 / 特征重要性绘图
 │   └── requirements.txt   # 应用依赖清单
+├── webapp/                 # 浏览器端静态交互应用
+│   ├── index.html        # 单页应用（由 build.py 生成，模型在浏览器端推理）
+│   ├── build.py          # 静态页生成脚本
+│   ├── export_model.py   # 导出预处理参数与 GBDT 树结构
+│   └── assets/           # 模型参数与特征重要性 JSON
 ├── site/                   # 静态成果展示页
 │   ├── index.html        # 单页展示（由 build.py 生成）
 │   └── build.py          # 展示页生成脚本
@@ -75,7 +86,7 @@ churn-prediction/
 ├── cv_metrics.csv          # 5 折交叉验证指标
 ├── test_metrics.csv        # 测试集指标
 ├── requirements.txt
-└── 操作步骤指南.md          # 环境、复跑步骤与结果解读
+└── REPRODUCTION.md         # 环境、复跑步骤与结果解读
 ```
 
 ## 业务观察
@@ -99,4 +110,4 @@ churn-prediction/
 | 本仓库源代码（`src/`、`streamlit-app/` 等） | MIT License（见根目录 `LICENSE`） | Copyright © 2026 zhixv003 |
 | 数据集文件（`data/Telco-Customer-Churn.csv`） | Apache License 2.0 | Copyright © IBM |
 
-本仓库代码采用 MIT 开源；数据集遵循其原始 Apache 2.0 许可，仅用于课程作业与非商业研究演示，数据集版权归 IBM 所有。
+本仓库代码采用 MIT 开源；数据集遵循其原始 Apache 2.0 许可，仅用于教学与非商业研究演示，数据集版权归 IBM 所有。
