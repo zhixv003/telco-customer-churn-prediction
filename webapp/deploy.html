@@ -37,8 +37,18 @@ input[type=range]{accent-color:var(--accent);}
 button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:11px 22px;font-size:.95rem;cursor:pointer;margin-top:16px;}
 button:hover{filter:brightness(1.1);}
 button:disabled{opacity:.5;cursor:not-allowed;}
+.btn-ghost{background:var(--panel2);color:var(--sub);border:1px solid var(--line);margin-left:10px;}
+.btn-ghost:hover{color:var(--txt);border-color:var(--accent);filter:none;}
+select:disabled{opacity:.45;cursor:not-allowed;}
 .results{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px;}
+.card .bar{height:8px;background:var(--panel2);border-radius:6px;margin-top:10px;overflow:hidden;}
+.card .bar>i{display:block;height:100%;border-radius:6px;transition:width .3s ease;}
 .risk-high{color:var(--hi);}.risk-mid{color:var(--mid);}.risk-low{color:var(--lo);}
+.factors{margin-top:14px;}
+.factors h3{font-size:.92rem;color:var(--sub);margin-bottom:8px;font-weight:600;}
+.factors ul{margin:0;padding-left:18px;}
+.factors li{font-size:.88rem;color:var(--txt);margin:5px 0;}
+.factors li.keep{color:var(--lo);}
 .foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--sub);font-size:.82rem;}
 .foot a{color:var(--accent);}
 @media(max-width:820px){.cards,.grid2,.form-grid,.results{grid-template-columns:1fr 1fr;}}
@@ -112,12 +122,17 @@ button:disabled{opacity:.5;cursor:not-allowed;}
     <label>分类阈值：<span id="thrVal">0.50</span></label>
     <input type="range" id="threshold" min="0.1" max="0.9" step="0.05" value="0.5">
   </div>
-  <button id="runBtn" disabled>运行模型预测</button>
+  <div>
+    <button id="runBtn" disabled>运行模型预测</button>
+    <button id="demoHigh" class="btn-ghost" type="button">填入高风险样例</button>
+    <button id="demoLow" class="btn-ghost" type="button">填入低风险样例</button>
+  </div>
   <div class="results">
-    <div class="card"><div class="v" id="prob">—</div><div class="k">模型估计流失概率</div></div>
+    <div class="card"><div class="v" id="prob">—</div><div class="k">模型估计流失概率</div><div class="bar"><i id="probBar"></i></div></div>
     <div class="card"><div class="v" id="label">—</div><div class="k">模型分类结果</div></div>
     <div class="card"><div class="v" id="risk">—</div><div class="k">风险等级</div></div>
   </div>
+  <div class="factors" id="factors" style="display:none;"></div>
   <div class="note" id="advice" style="margin-top:14px;"></div>
 </section>
 
@@ -145,23 +160,99 @@ const LABELS = {
   "Bank transfer (automatic)":"银行自动转账", "Credit card (automatic)":"信用卡自动扣款"
 };
 
+function el(key){return document.getElementById(key);}
+function val(key){const e=el(key);return e?e.value:"";}
+
+const NET_SERVICES=["OnlineSecurity","OnlineBackup","DeviceProtection","TechSupport","StreamingTV","StreamingMovies"];
+
 function buildForm(){
   const form = document.getElementById("form");
   FIELDS.forEach(f=>{
     const wrap = document.createElement("div"); wrap.className="field";
     const lab = document.createElement("label"); lab.textContent = f.label;
-    const el = document.createElement(f.kind==="number"?"input":"select");
-    el.id = f.key;
+    const e = document.createElement(f.kind==="number"?"input":"select");
+    e.id = f.key;
     if(f.kind==="number"){
-      el.type="number"; el.min=f.min; el.max=f.max; el.step=f.step; el.value=f.default;
+      e.type="number"; e.min=f.min; e.max=f.max; e.step=f.step; e.value=f.default;
     }else{
       OPTIONS[f.key].forEach(v=>{
         const o=document.createElement("option"); o.value=String(v);
-        o.textContent = LABELS[v]!==undefined?LABELS[v]:String(v); el.appendChild(o);
+        o.textContent = LABELS[v]!==undefined?LABELS[v]:String(v); e.appendChild(o);
       });
     }
-    wrap.appendChild(lab); wrap.appendChild(el); form.appendChild(wrap);
+    wrap.appendChild(lab); wrap.appendChild(e); form.appendChild(wrap);
   });
+  el("PhoneService").addEventListener("change",applyLinkage);
+  el("InternetService").addEventListener("change",applyLinkage);
+  el("demoHigh").addEventListener("click",()=>fillDemo(DEMO_HIGH));
+  el("demoLow").addEventListener("click",()=>fillDemo(DEMO_LOW));
+  applyLinkage();
+}
+
+function applyLinkage(){
+  const ml=el("MultipleLines");
+  if(ml){ if(val("PhoneService")==="No"){ml.value="No phone service";ml.disabled=true;}else{ml.disabled=false;} }
+  const netNo=val("InternetService")==="No";
+  NET_SERVICES.forEach(k=>{
+    const e=el(k); if(!e) return;
+    if(netNo){e.value="No internet service";e.disabled=true;}else{e.disabled=false;}
+  });
+}
+
+const DEMO_HIGH={
+  gender:"Female",SeniorCitizen:"1",Partner:"No",Dependents:"No",
+  PhoneService:"Yes",MultipleLines:"Yes",InternetService:"Fiber optic",
+  OnlineSecurity:"No",OnlineBackup:"No",DeviceProtection:"No",TechSupport:"No",
+  StreamingTV:"Yes",StreamingMovies:"Yes",Contract:"Month-to-month",
+  PaperlessBilling:"Yes",PaymentMethod:"Electronic check",
+  tenure:"6",MonthlyCharges:"95",TotalCharges:"540"
+};
+const DEMO_LOW={
+  gender:"Male",SeniorCitizen:"0",Partner:"Yes",Dependents:"Yes",
+  PhoneService:"Yes",MultipleLines:"No",InternetService:"DSL",
+  OnlineSecurity:"Yes",OnlineBackup:"Yes",DeviceProtection:"Yes",TechSupport:"Yes",
+  StreamingTV:"No",StreamingMovies:"No",Contract:"Two year",
+  PaperlessBilling:"No",PaymentMethod:"Bank transfer (automatic)",
+  tenure:"60",MonthlyCharges:"65",TotalCharges:"3800"
+};
+function fillDemo(d){
+  FIELDS.forEach(f=>{ const e=el(f.key); if(e&&d[f.key]!==undefined){ e.value=d[f.key]; }});
+  applyLinkage();
+}
+
+function riskFactors(row){
+  const f=[];
+  if(row.Contract==="Month-to-month") f.push("按月签约，合同自由度高，是最强的流失信号");
+  const t=Number(row.tenure); if(t<=12) f.push("在网仅 "+t+" 个月，客户关系尚不稳定");
+  if(row.InternetService==="Fiber optic") f.push("使用光纤宽带，月费偏高、对价格较敏感");
+  if(row.OnlineSecurity==="No") f.push("未订购在线安全服务");
+  if(row.TechSupport==="No") f.push("未订购技术支持服务");
+  if(row.PaymentMethod==="Electronic check") f.push("采用电子支票支付，续费便利性偏弱");
+  const mc=Number(row.MonthlyCharges); if(mc>=85) f.push("月费用 "+mc+" 美元，处于较高区间");
+  if(row.Partner==="No") f.push("无伴侣，家庭与账户绑定较弱");
+  return f;
+}
+function keepFactors(row){
+  const f=[];
+  if(row.Contract==="Two year") f.push("签订两年合约，账户绑定较强");
+  else if(row.Contract==="One year") f.push("签订一年合约，有一定绑定");
+  if(Number(row.tenure)>36) f.push("在网 "+row.tenure+" 个月，使用习惯已形成");
+  if(row.OnlineSecurity==="Yes") f.push("已订购在线安全服务");
+  if(row.TechSupport==="Yes") f.push("已订购技术支持服务");
+  if(["Bank transfer (automatic)","Credit card (automatic)"].includes(row.PaymentMethod)) f.push("自动扣款，续费摩擦小");
+  return f;
+}
+function renderFactors(row,label){
+  const box=el("factors");
+  const items=label?riskFactors(row):keepFactors(row);
+  if(!items.length){box.style.display="none";return;}
+  box.style.display="block";
+  const title=label?"主要推高流失的因素":"支撑留存的因素";
+  const cls=label?"":"keep";
+  let html="<h3>"+title+"</h3><ul>";
+  items.forEach(x=>{html+='<li class="'+cls+'">'+x+"</li>";});
+  html+="</ul>";
+  box.innerHTML=html;
 }
 
 function renderImportance(imp){
@@ -203,23 +294,27 @@ function predict(row){
   return sigmoid(raw);
 }
 
-document.getElementById("threshold").addEventListener("input",e=>{
-  document.getElementById("thrVal").textContent=Number(e.target.value).toFixed(2);
+el("threshold").addEventListener("input",e=>{
+  el("thrVal").textContent=Number(e.target.value).toFixed(2);
 });
 
-document.getElementById("runBtn").addEventListener("click",()=>{
+el("runBtn").addEventListener("click",()=>{
   if(!MODEL){return;}
   const row={};
-  FIELDS.forEach(f=>{ row[f.key]=document.getElementById(f.key).value; });
+  FIELDS.forEach(f=>{ row[f.key]=el(f.key).value; });
   const proba=predict(row);
-  const thr=Number(document.getElementById("threshold").value);
+  const thr=Number(el("threshold").value);
   const label=proba>=thr?1:0;
   const risk=proba>=0.6?"高风险":(proba>=0.4?"中风险":"低风险");
   const riskCls=risk==="高风险"?"risk-high":(risk==="中风险"?"risk-mid":"risk-low");
-  document.getElementById("prob").textContent=(proba*100).toFixed(1)+"%";
-  document.getElementById("label").textContent=label?"流失":"留存";
-  const riskEl=document.getElementById("risk"); riskEl.textContent=risk; riskEl.className="v "+riskCls;
-  const adv=document.getElementById("advice");
+  el("prob").textContent=(proba*100).toFixed(1)+"%";
+  el("label").textContent=label?"流失":"留存";
+  const riskEl=el("risk"); riskEl.textContent=risk; riskEl.className="v "+riskCls;
+  const bar=el("probBar");
+  bar.style.width=(proba*100)+"%";
+  bar.style.background=riskCls==="risk-high"?"var(--hi)":(riskCls==="risk-mid"?"var(--mid)":"var(--lo)");
+  renderFactors(row,label);
+  const adv=el("advice");
   if(label){
     adv.className="note risk-high";
     adv.textContent="模型判定该客户存在流失倾向，建议优先纳入挽留名单，结合套餐与服务体验跟进。";

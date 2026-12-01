@@ -51,11 +51,12 @@ streamlit run streamlit-app/app.py
 
 ### 4.3 静态交互应用
 
-`webapp/index.html` 为单页静态应用，模型推理在浏览器端完成；由 `webapp/build.py` 依据 `webapp/assets/model.json`、指标 CSV 与 `figures/` 图表生成。模型参数变更后，在仓库根目录执行：
+`webapp/index.html` 为单页静态应用，模型推理在浏览器端完成；由 `webapp/build.py` 依据 `webapp/assets/model.json`、指标 CSV 与 `figures/` 图表生成。页面含表单选项联动、高 / 低风险样例一键填充、概率进度条与风险因素归因。模型参数变更后，在仓库根目录执行：
 
 ```bash
 python webapp/export_model.py   # 重新训练并导出预处理参数与 GBDT 树结构
-python webapp/build.py          # 重新生成 webapp/index.html
+python webapp/build.py           # 重新生成内嵌模型版 webapp/index.html
+python webapp/build_deploy.py    # 重新生成外链模型版 webapp/deploy.html
 ```
 
 ## 5. 实验结果（种子 42）

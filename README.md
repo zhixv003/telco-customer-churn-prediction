@@ -55,7 +55,7 @@ streamlit run streamlit-app/app.py
 
 ### 浏览器端交互应用
 
-`webapp/index.html` 为单页静态交互应用：填写客户信息后，模型在浏览器端本地推理，直接给出流失概率、分类结果与风险等级，无需 Python 后端。预处理参数与 GBDT 树结构由 `webapp/export_model.py` 从仓库口径训练导出，页面由 `webapp/build.py` 生成；图表经 jsDelivr CDN 引用。重新生成：先 `python webapp/export_model.py`，再 `python webapp/build.py`。
+`webapp/index.html` 为单页静态交互应用：填写客户信息后，模型在浏览器端本地推理，直接给出流失概率（带风险着色进度条）、分类结果与风险等级，无需 Python 后端。表单选项按业务规则联动（未开通电话 / 互联网服务时，对应增值服务自动锁定为“无服务”），提供高 / 低风险样例一键填充，并在预测后列出命中的主要流失风险因素或支撑留存的因素。预处理参数与 GBDT 树结构由 `webapp/export_model.py` 从仓库口径训练导出，页面由 `webapp/build.py` 生成；图表经 jsDelivr CDN 引用。重新生成：先 `python webapp/export_model.py`，再 `python webapp/build.py`。
 
 `webapp/deploy.html` 为公开静态托管版本：模型与特征重要性在页面加载时从 jsDelivr CDN 拉取，页面本体更小，由 `webapp/build_deploy.py` 生成。
 
