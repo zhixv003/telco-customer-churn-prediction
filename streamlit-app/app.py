@@ -27,16 +27,50 @@ st.set_page_config(
 # ---------- 全局样式 ----------
 st.markdown("""
 <style>
-    .block-container { padding-top: 1.5rem; }
+    .stApp { background: #0B0E14; }
+    .block-container { padding-top: 1.4rem; max-width: 1240px; }
+
+    h1, h2, h3 { color: #F2F5F9; letter-spacing: 0.2px; }
+    h1 { font-weight: 700; }
+    .stCaption, .stMarkdown p { color: #B9C2CF; }
+
+    /* 指标卡片 */
     .metric-card {
-        background: #161A23; border: 1px solid #2A3140; border-radius: 12px;
-        padding: 16px 18px; text-align: center;
+        background: linear-gradient(160deg, #181D29 0%, #131722 100%);
+        border: 1px solid #2A3140; border-radius: 14px;
+        padding: 18px 18px; text-align: center;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+        transition: border-color .2s ease, transform .2s ease;
     }
-    .metric-card .v { font-size: 1.9rem; font-weight: 700; color: #E6EAF0; }
-    .metric-card .k { color: #9AA4B2; font-size: 0.85rem; margin-top: 4px; }
-    .risk-high { color: #D9534F; }
+    .metric-card:hover { border-color: #3B7DD8; transform: translateY(-2px); }
+    .metric-card .v { font-size: 1.9rem; font-weight: 700; color: #E6EAF0; line-height: 1.15; }
+    .metric-card .k { color: #9AA4B2; font-size: 0.85rem; margin-top: 6px; }
+
+    /* 风险等级卡片描边 */
+    .card-high { border-color: rgba(217,83,79,.55); background: rgba(217,83,79,.10); }
+    .card-mid  { border-color: rgba(232,161,58,.55); background: rgba(232,161,58,.10); }
+    .card-low  { border-color: rgba(76,159,112,.55); background: rgba(76,159,112,.10); }
+
+    .risk-high { color: #E86A66; }
     .risk-mid  { color: #E8A13A; }
     .risk-low  { color: #4C9F70; }
+
+    /* 侧边栏 */
+    section[data-testid="stSidebar"] { background: #0E1219; border-right: 1px solid #1F2632; }
+    section[data-testid="stSidebar"] .stRadio > label { color: #D6DDE8; }
+
+    /* 提示条圆角 */
+    .stAlert { border-radius: 12px; }
+
+    /* 表单控件间距 */
+    .stForm [data-testid="stColumn"] { gap: 0.5rem; }
+
+    /* 首页徽章 */
+    .badge {
+        display: inline-block; padding: 4px 12px; border-radius: 999px;
+        background: rgba(59,125,216,.14); border: 1px solid rgba(59,125,216,.35);
+        color: #8FB8EE; font-size: 0.82rem;
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -53,10 +87,9 @@ df, results = load_models()
 best_name = core.best_model(results)
 best = results[best_name]
 
-# 在线预测只需最优模型 pipeline，释放其余模型对象以降低常驻内存
-for _name, _res in results.items():
-    if _name != best_name:
-        _res["pipeline"] = None
+# 模型中文名 -> 内部 key 映射，供在线预测自选模型
+LABEL_TO_KEY = {res["label"]: k for k, res in results.items()}
+MODEL_LABELS = [res["label"] for res in results.values()]
 
 # ---------- 侧边导航 ----------
 page = st.sidebar.radio(
@@ -68,10 +101,10 @@ st.sidebar.markdown("---")
 st.sidebar.caption("数据集：IBM Telco Customer Churn\n模型：传统机器学习 · scikit-learn")
 
 
-def metric_card(col, value, label, cls=""):
+def metric_card(col, value, label, cls="", card_cls=""):
     with col:
         st.markdown(
-            f"<div class='metric-card'><div class='v {cls}'>{value}</div>"
+            f"<div class='metric-card {card_cls}'><div class='v {cls}'>{value}</div>"
             f"<div class='k'>{label}</div></div>",
             unsafe_allow_html=True,
         )
@@ -87,6 +120,14 @@ def show_fig(fig):
 if page == "概览":
     st.title("客户流失预测系统")
     st.caption("基于 IBM Telco Customer Churn 数据集 · 传统机器学习四模型对比与在线推断")
+    st.markdown(
+        "<div style='display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 14px;'>"
+        "<span class='badge'>IBM Telco Churn</span>"
+        "<span class='badge'>4 类传统 ML 模型</span>"
+        "<span class='badge'>分层 5 折交叉验证</span>"
+        "<span class='badge'>在线推断</span></div>",
+        unsafe_allow_html=True,
+    )
     st.info("填写客户信息后，系统调用已训练模型估计流失概率。预测结果为模型估计，不代表客户一定会流失。")
 
     n = len(df)
@@ -186,9 +227,17 @@ elif page == "特征归因":
 # ================= 在线预测 =================
 elif page == "在线预测":
     st.title("在线预测")
-    st.write("填写客户信息，调用最优模型估计流失概率与风险等级。")
+    st.write("选择预测模型并填写客户信息，估计流失概率与风险等级；可切换模型对比同一客户上的结果。")
 
     with st.form("predict_form"):
+        sel_col, _ = st.columns([1, 2])
+        with sel_col:
+            selected_label = st.selectbox(
+                "选择预测模型",
+                MODEL_LABELS,
+                index=MODEL_LABELS.index(best["label"]),
+                help="默认按测试集 AUC 最优的梯度提升树；可切换其余模型对照。",
+            )
         c1, c2, c3 = st.columns(3)
         with c1:
             gender = st.selectbox("性别", core.OPTIONS["gender"])
@@ -227,20 +276,27 @@ elif page == "在线预测":
             "PaperlessBilling": paperless, "PaymentMethod": payment,
             "tenure": tenure, "MonthlyCharges": monthly, "TotalCharges": total,
         }
-        out = core.predict(best["pipeline"], row)
+        sel_key = LABEL_TO_KEY[selected_label]
+        sel_res = results[sel_key]
+        out = core.predict(sel_res["pipeline"], row)
         proba = out["probability"]
         label = 1 if proba >= threshold else 0
         risk = "高风险" if proba >= 0.6 else ("中风险" if proba >= 0.4 else "低风险")
         risk_cls = {"高风险": "risk-high", "中风险": "risk-mid", "低风险": "risk-low"}[risk]
+        card_cls = {"高风险": "card-high", "中风险": "card-mid", "低风险": "card-low"}[risk]
 
         r1, r2, r3 = st.columns(3)
         metric_card(r1, f"{proba:.1%}", "模型估计流失概率")
         metric_card(r2, "流失" if label else "留存", "模型分类结果")
-        metric_card(r3, risk, "风险等级", risk_cls)
+        metric_card(r3, risk, "风险等级", risk_cls, card_cls)
+
+        t = sel_res["test"]
+        st.caption(
+            f"当前模型：{sel_res['label']}（测试集 AUC={t['auc']:.4f}，F1={t['f1']:.4f}）；"
+            f"概率来自 predict_proba，分类结果按阈值 {threshold:.2f} 判定。"
+        )
 
         if label:
             st.warning("模型判定该客户为流失倾向，建议优先纳入挽留名单，结合套餐与服务体验跟进。")
         else:
             st.success("模型暂未将该客户判定为流失，仍建议持续关注其使用活跃度与费用变化。")
-
-        st.caption(f"概率来自 predict_proba；分类结果按阈值 {threshold:.2f} 判定。最优模型：{best['label']}。")
