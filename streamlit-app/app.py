@@ -169,7 +169,7 @@ elif page == "特征归因":
     st.write(f"基于最优模型 **{best['label']}** 的特征重要性排序（线性模型取系数绝对值）。")
     imp = core.feature_importance(best["pipeline"], best_name, top_n=15)
     st.pyplot(viz.plot_feature_importance(imp), use_container_width=True)
-    st.dataframe(imp, hide_index=True, use_container_width=True)
+    st.dataframe(imp[["feature", "importance"]], hide_index=True, use_container_width=True)
 
 # ================= 在线预测 =================
 elif page == "在线预测":

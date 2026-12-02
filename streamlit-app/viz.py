@@ -18,6 +18,13 @@ BLUE = "#3B7DD8"
 ORANGE = "#E8A13A"
 PALETTE = [BLUE, ORANGE, GREEN, RED]
 
+EN_LABELS = {
+    "LogisticRegression": "Logistic Regression",
+    "DecisionTree": "Decision Tree",
+    "RandomForest": "Random Forest",
+    "GradientBoosting": "Gradient Boosting",
+}
+
 plt.rcParams.update({
     "figure.facecolor": BG,
     "axes.facecolor": AX,
@@ -85,7 +92,7 @@ def plot_roc(results: dict):
     for i, (name, res) in enumerate(results.items()):
         ax.plot(res["roc"]["fpr"], res["roc"]["tpr"],
                 color=PALETTE[i % len(PALETTE)],
-                label=f"{res['label']} (AUC={res['test']['auc']:.3f})")
+                label=f"{EN_LABELS.get(name, name)} (AUC={res['test']['auc']:.3f})")
     ax.plot([0, 1], [0, 1], "--", color=GRID, linewidth=1)
     ax.set_xlabel("False Positive Rate")
     ax.set_ylabel("True Positive Rate")
@@ -111,7 +118,7 @@ def plot_confusion_matrix(cm: np.ndarray):
 
 def plot_feature_importance(imp: pd.DataFrame):
     fig, ax = plt.subplots(figsize=(8, 6))
-    ax.barh(imp["feature"][::-1], imp["importance"][::-1], color=BLUE)
+    ax.barh(imp["feature_en"][::-1], imp["importance"][::-1], color=BLUE)
     ax.set_title("Top Feature Importance")
     ax.set_xlabel("Importance")
     fig.tight_layout()

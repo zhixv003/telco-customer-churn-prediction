@@ -173,6 +173,14 @@ def _clean_feature_name(name: str) -> str:
     return n
 
 
+def _clean_feature_name_en(name: str) -> str:
+    """预处理后特征名的英文可读形式，用于无中文字体环境下的绘图。"""
+    n = name.replace("num__", "").replace("cat__", "")
+    n = n.replace("_No internet service", " (no internet)")
+    n = n.replace("_Yes", " = Yes").replace("_No", " = No")
+    return n
+
+
 def feature_importance(pipe, model_name: str, top_n: int = 15) -> pd.DataFrame:
     """返回最优模型的特征重要性（线性模型用系数绝对值）。"""
     model = pipe.named_steps["model"]
@@ -187,5 +195,6 @@ def feature_importance(pipe, model_name: str, top_n: int = 15) -> pd.DataFrame:
     order = np.argsort(importance)[::-1][:top_n]
     return pd.DataFrame({
         "feature": [_clean_feature_name(feature_names[i]) for i in order],
+        "feature_en": [_clean_feature_name_en(feature_names[i]) for i in order],
         "importance": importance[order],
     })
