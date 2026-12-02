@@ -47,7 +47,7 @@ python train_compare.py  # 训练、交叉验证、测试集评估并出图，�
 streamlit run streamlit-app/app.py
 ```
 
-应用包含五个页面：概览、数据探查、模型对比、特征归因、在线预测；数据复用根目录 `data/`，无需重复下载。
+应用包含五个页面：概览、数据探查、模型对比、特征归因、在线预测；数据复用根目录 `data/`，无需重复下载。在线预测页可在四个模型间切换，对照同一客户在不同模型下的流失概率与风险等级，并展示所选模型的测试集 AUC / F1。
 
 **已部署在线应用（Streamlit Community Cloud，浏览器直接打开）**：https://wje6h6hpj8gvjg4ffsjcdg.streamlit.app/
 
