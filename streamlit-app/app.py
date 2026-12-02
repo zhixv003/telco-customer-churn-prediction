@@ -9,6 +9,7 @@
 import os
 import pandas as pd
 import streamlit as st
+import matplotlib.pyplot as plt
 
 import core
 import viz
@@ -52,6 +53,11 @@ df, results = load_models()
 best_name = core.best_model(results)
 best = results[best_name]
 
+# 在线预测只需最优模型 pipeline，释放其余模型对象以降低常驻内存
+for _name, _res in results.items():
+    if _name != best_name:
+        _res["pipeline"] = None
+
 # ---------- 侧边导航 ----------
 page = st.sidebar.radio(
     "导航",
@@ -69,6 +75,12 @@ def metric_card(col, value, label, cls=""):
             f"<div class='k'>{label}</div></div>",
             unsafe_allow_html=True,
         )
+
+
+def show_fig(fig):
+    """渲染图表后关闭 figure，避免 matplotlib 对象在多次翻页后累积占用内存。"""
+    st.pyplot(fig, use_container_width=True)
+    plt.close(fig)
 
 
 # ================= 概览 =================
@@ -111,13 +123,13 @@ elif page == "数据探查":
     st.write("观察标签分布、关键类别维度的流失率，以及数值特征在留存/流失两组间的差异。")
 
     st.subheader("标签分布")
-    st.pyplot(viz.plot_label_distribution(df), use_container_width=True)
+    show_fig(viz.plot_label_distribution(df))
 
     st.subheader("关键类别维度流失率")
-    st.pyplot(viz.plot_categorical_churn(df), use_container_width=True)
+    show_fig(viz.plot_categorical_churn(df))
 
     st.subheader("数值特征分布（按是否流失分组）")
-    st.pyplot(viz.plot_numeric_distribution(df), use_container_width=True)
+    show_fig(viz.plot_numeric_distribution(df))
 
 # ================= 模型对比 =================
 elif page == "模型对比":
@@ -156,10 +168,10 @@ elif page == "模型对比":
     col_a, col_b = st.columns(2)
     with col_a:
         st.subheader("ROC 曲线对比")
-        st.pyplot(viz.plot_roc(results), use_container_width=True)
+        show_fig(viz.plot_roc(results))
     with col_b:
         st.subheader(f"最优模型混淆矩阵 · {best['label']}")
-        st.pyplot(viz.plot_confusion_matrix(best["test"]["cm"]), use_container_width=True)
+        show_fig(viz.plot_confusion_matrix(best["test"]["cm"]))
 
     st.caption(f"最优模型（按测试集 ROC-AUC）：{best['label']}，AUC={best['test']['auc']:.4f}。")
 
@@ -168,7 +180,7 @@ elif page == "特征归因":
     st.title("特征归因")
     st.write(f"基于最优模型 **{best['label']}** 的特征重要性排序（线性模型取系数绝对值）。")
     imp = core.feature_importance(best["pipeline"], best_name, top_n=15)
-    st.pyplot(viz.plot_feature_importance(imp), use_container_width=True)
+    show_fig(viz.plot_feature_importance(imp))
     st.dataframe(imp[["feature", "importance"]], hide_index=True, use_container_width=True)
 
 # ================= 在线预测 =================

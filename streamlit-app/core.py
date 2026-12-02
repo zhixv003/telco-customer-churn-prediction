@@ -100,7 +100,7 @@ def _build_models() -> dict:
         "LogisticRegression": LogisticRegression(max_iter=1000, class_weight="balanced"),
         "DecisionTree": DecisionTreeClassifier(max_depth=5, class_weight="balanced", **common),
         "RandomForest": RandomForestClassifier(
-            n_estimators=300, class_weight="balanced", n_jobs=-1, **common),
+            n_estimators=100, class_weight="balanced", n_jobs=1, **common),
         "GradientBoosting": GradientBoostingClassifier(**common),
     }
 
@@ -119,7 +119,7 @@ def fit_models(X_train, y_train, X_test, y_test) -> dict:
         y_proba = pipe.predict_proba(X_test)[:, 1]
         fpr, tpr, _ = roc_curve(y_test, y_proba)
 
-        cv_res = cross_validate(pipe, X_train, y_train, cv=cv, scoring=scoring, n_jobs=-1)
+        cv_res = cross_validate(pipe, X_train, y_train, cv=cv, scoring=scoring, n_jobs=1)
 
         results[name] = {
             "pipeline": pipe,
