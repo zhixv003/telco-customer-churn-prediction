@@ -49,6 +49,8 @@ streamlit run streamlit-app/app.py
 
 应用包含五个页面：概览、数据探查、模型对比、特征归因、在线预测；数据复用根目录 `data/`，无需重复下载。
 
+**已部署在线应用（Streamlit Community Cloud，浏览器直接打开）**：https://wje6h6hpj8gvjg4ffsjcdg.streamlit.app/
+
 ### 静态成果展示页
 
 `site/index.html` 为单页静态展示（概览指标、EDA 图、四模型对比表与 ROC / 混淆矩阵 / 特征重要性图、模型定位、数据与许可），由 `site/build.py` 依据仓库内指标 CSV 与 `figures/` 图表生成，图片经 jsDelivr CDN 引用。指标或图表更新后，在仓库根目录执行 `python site/build.py` 即可重新生成。
@@ -99,9 +101,13 @@ churn-prediction/
 
 ## 部署到 Streamlit Cloud
 
-1. 将本仓库推送到 GitHub；
-2. 登录 [share.streamlit.io](https://share.streamlit.io)，选择本仓库，主入口指定为 `streamlit-app/app.py`；
-3. 依赖由 `requirements.txt` 自动安装。
+应用已部署到 Streamlit Community Cloud：
+
+- 仓库：`zhixv003/telco-customer-churn-prediction`，分支 `main`
+- 主入口：`streamlit-app/app.py`，Python 3.12
+- 在线地址：https://wje6h6hpj8gvjg4ffsjcdg.streamlit.app/
+
+重新部署方式：推送 `main` 分支后，Cloud 自动检测新提交并重建；依赖由 `requirements.txt` 自动安装。
 
 ## 数据来源
 
